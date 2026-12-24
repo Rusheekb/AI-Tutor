@@ -49,6 +49,13 @@ export function startSession(child: repo.Child, mode: repo.SessionMode, now = Da
   return { session, kickoff: kickoffMessage(child, mode, picks, lastSessionAt, now) };
 }
 
+/** Start a sitting with the app's opening message already waiting for the tutor to answer. */
+export function openSession(child: repo.Child, mode: repo.SessionMode): repo.TutorSession {
+  const { session, kickoff } = startSession(child, mode);
+  repo.appendMessage(session.id, { role: "user", content: [{ type: "text", text: kickoff }], hidden: true });
+  return session;
+}
+
 function transcript(messages: repo.StoredMessage[], child: repo.Child): string {
   return messages
     .filter((message) => !message.hidden && message.displayText.trim() !== "")

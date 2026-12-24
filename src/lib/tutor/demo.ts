@@ -160,7 +160,10 @@ export class DemoModel implements TutorModel {
       if (recommendation?.action === "step_back") parts.push(`Let's warm up with **${skill.name}** first. It will make this easier.`);
       if (recommendation?.action === "raise_difficulty") parts.push("Here's a trickier one.");
       if (recommendation?.action === "reteach") parts.push("Let's slow down and take a smaller step.");
-      parts.push(`What is ${makeExpression(skill, level, seed)}?`);
+      // Never ask the same question twice in a row.
+      let next = makeExpression(skill, level, seed);
+      for (let bump = 1; next === previous && bump <= 5; bump += 1) next = makeExpression(skill, level, seed + bump * 7919);
+      parts.push(`What is ${next}?`);
       return this.say(request, parts.join(" "));
     }
 
