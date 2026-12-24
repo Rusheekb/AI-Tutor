@@ -1,6 +1,4 @@
-import Database from "better-sqlite3";
-import fs from "node:fs";
-import path from "node:path";
+import { openDatabase, type SqlDatabase } from "@/lib/platform";
 import { config } from "./config";
 
 const SCHEMA = `
@@ -116,25 +114,21 @@ CREATE TABLE IF NOT EXISTS usage (
 CREATE INDEX IF NOT EXISTS usage_family ON usage(family_id, created_at);
 `;
 
-const globalForDb = globalThis as unknown as { __tutorDb?: Database.Database; __tutorDbPath?: string };
+const globalForDb = globalThis as unknown as { __tutorDb?: SqlDatabase; __tutorDbPath?: string };
 
 /** One connection per process, surviving dev-server hot reloads. */
-export function db(): Database.Database {
+export function db(): SqlDatabase {
   const file = config.databasePath;
   if (globalForDb.__tutorDb && globalForDb.__tutorDbPath === file) return globalForDb.__tutorDb;
   globalForDb.__tutorDb?.close();
-  if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
-  const connection = new Database(file);
-  connection.pragma("journal_mode = WAL");
-  connection.pragma("foreign_keys = ON");
-  connection.pragma("busy_timeout = 5000");
+  const connection = openDatabase(file);
   connection.exec(SCHEMA);
   globalForDb.__tutorDb = connection;
   globalForDb.__tutorDbPath = file;
   return connection;
 }
 
-/** For tests: drop the connection so the next call opens a fresh database. */
+/** Drop the connection so the next call opens the database afresh. */
 export function resetDb(): void {
   globalForDb.__tutorDb?.close();
   globalForDb.__tutorDb = undefined;

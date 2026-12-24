@@ -32,9 +32,31 @@ Open http://localhost:3000, create a parent account, add a learner and start a s
 
 **Demo mode.** With no Claude credentials the app still runs: a scripted stand-in asks arithmetic questions so you can see the adaptive engine, progress tracking and dashboard work. It is labelled on screen and it is not a tutor.
 
+### On GitHub Pages
+
+GitHub Pages serves files only, so it cannot run the server, the database or keep an API key secret. `npm run build:pages` therefore builds a second, browser-only version of the same app into `out/`:
+
+- There are no accounts. Learners, sessions and progress live in that browser (SQLite compiled to WebAssembly, saved in IndexedDB). They do not sync between devices, and clearing the browser's site data erases them.
+- It starts in demo mode. To switch on the real tutor, a parent pastes a Claude API key on the parent page. The key is stored in that browser and the page calls the Claude API directly with it. Anyone who uses that browser can spend on the key, so give it a spend limit in the Claude Console.
+- There is no parent password: the parent page is open to whoever holds the device.
+
+`.github/workflows/pages.yml` builds and publishes it on every push to the default branch. Switch Pages on once under the repository's **Settings > Pages > Build and deployment > Source: GitHub Actions**. The site then appears at `https://<owner>.github.io/<repository>/`.
+
+To try the static build locally:
+
+```bash
+PAGES_BASE_PATH= npm run build:pages
+```
+
+```bash
+python3 -m http.server --directory out 3000
+```
+
+This version suits one family trying it out. For many families on one subscription, run the hosted app, which keeps the key and the budget on the server.
+
 ### Settings
 
-Copy `.env.example` to `.env.local`. All settings are optional.
+For the hosted app, copy `.env.example` to `.env.local`. All settings are optional.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -73,13 +95,15 @@ The tutor's instructions are in `src/lib/tutor/prompt.ts`, the turn loop in `src
 ## Layout
 
 ```
-src/app            pages and API routes (Next.js App Router)
+src/app            pages and API routes (Next.js App Router); *.static.tsx are the browser-only pages
 src/components     tutoring room, forms, parent actions
 src/lib/curriculum skill graph
 src/lib/learner    knowledge tracing, recommendations
 src/lib/math       exact calculator
 src/lib/tutor      prompt, tools, Claude client, turn loop, pricing, demo stand-in
-src/lib            database, accounts, HTTP helpers, view models
+src/lib/platform   what differs between server and browser: database, credentials, Claude client
+src/lib/browser    the API routes' logic, run inside the page for the static build
+src/lib            database schema, queries, accounts, HTTP helpers, view models
 tests              engine and tutor loop tests
 ```
 

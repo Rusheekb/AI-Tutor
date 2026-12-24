@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { config } from "@/lib/config";
 import { getSkill, gradeLabel } from "@/lib/curriculum";
+import { anthropic } from "@/lib/platform";
 import type { ModelUsage } from "./pricing";
 import { SummarySchema, type Reply, type ReplyRequest, type SummaryReply, type SummaryRequest, type TutorModel } from "./model";
 import { TOOLS } from "./tools";
@@ -32,12 +33,8 @@ function toUsage(usage: AnyUsage): ModelUsage {
 }
 
 export class ClaudeModel implements TutorModel {
-  private client: Anthropic | undefined;
-
-  /** Created on first use. Credentials come from the environment or an `ant auth login` profile. */
   private get api(): Anthropic {
-    this.client ??= new Anthropic();
-    return this.client;
+    return anthropic();
   }
 
   async reply(request: ReplyRequest): Promise<Reply> {

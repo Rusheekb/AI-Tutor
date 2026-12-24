@@ -7,3 +7,5 @@ next-env.d.ts
 data/*.db
 data/*.db-*
 test-results/
+out/
+public/sqljs/

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { send } from "@/lib/client";
+import { learnHref, refreshData, send } from "@/lib/client";
 import { avatarEmoji } from "@/lib/validation";
 import { ChildForm } from "./ChildForm";
 import { UnlockForm } from "./UnlockForm";
@@ -33,7 +33,7 @@ export function FamilyBoard({ childProfiles, parentUnlocked }: { childProfiles: 
       setEntering(null);
       return;
     }
-    router.push(`/learn/${child.id}`);
+    router.push(learnHref(child.id));
   }
 
   if (panel === "unlock") {
@@ -60,7 +60,7 @@ export function FamilyBoard({ childProfiles, parentUnlocked }: { childProfiles: 
         <ChildForm
           onSaved={() => {
             setPanel("tiles");
-            router.refresh();
+            refreshData(router);
           }}
           onCancel={childProfiles.length > 0 ? () => setPanel("tiles") : undefined}
           onLocked={() => setPanel("unlock")}

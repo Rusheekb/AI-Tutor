@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { send } from "@/lib/client";
+import { DEMO_REASON, endSession, refreshData, send, streamTurn } from "@/lib/client";
 import type { TurnEvent } from "@/lib/tutor/tools";
 import { avatarEmoji } from "@/lib/validation";
 import type { LearnView, SkillProgress } from "@/lib/views";
@@ -139,36 +139,15 @@ export function TutorRoom({ view }: { view: LearnView }) {
     let failed = false;
 
     try {
-      const response = await fetch(`/api/sessions/${id}/messages`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      if (!response.ok || !response.body) {
-        const data = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(data.error ?? `${tutorName} couldn't answer just now. Try again.`);
-      }
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        for (let end = buffer.indexOf("\n\n"); end >= 0; end = buffer.indexOf("\n\n")) {
-          const line = buffer.slice(0, end);
-          buffer = buffer.slice(end + 2);
-          if (!line.startsWith("data: ")) continue;
-          const event = JSON.parse(line.slice(6)) as TurnEvent;
-          if (event.type === "text") {
-            text += event.delta;
-            const shown = text;
-            setBubbles((items) => items.map((item) => (item.id === liveId ? { ...item, text: shown } : item)));
-          } else if (handle(event)) {
-            failed = true;
-          }
+      await streamTurn(id, body, (event) => {
+        if (event.type === "text") {
+          text += event.delta;
+          const shown = text;
+          setBubbles((items) => items.map((item) => (item.id === liveId ? { ...item, text: shown } : item)));
+        } else if (handle(event)) {
+          failed = true;
         }
-      }
+      });
     } catch (error) {
       failed = true;
       setNotice(error instanceof Error && error.message ? error.message : `${tutorName} couldn't answer just now. Try again.`);
@@ -193,7 +172,7 @@ export function TutorRoom({ view }: { view: LearnView }) {
     setSessionId(result.data.sessionId);
     setBubbles([]);
     setProgress([]);
-    setFocus(null);
+    setFocus(mode === "practice" ? view.nextUpName : null);
     setPhase("chat");
     await stream(result.data.sessionId, { resume: true });
   }
@@ -232,7 +211,7 @@ export function TutorRoom({ view }: { view: LearnView }) {
     window.speechSynthesis?.cancel();
     if (sessionId) {
       // Writes the parent's report. The child does not need to wait for it.
-      void fetch(`/api/sessions/${sessionId}/end`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}", keepalive: true });
+      endSession(sessionId);
     }
     setPhase("recap");
   }
@@ -270,7 +249,7 @@ export function TutorRoom({ view }: { view: LearnView }) {
 
   const demoBanner = view.demo && (
     <p className="banner" role="note">
-      <strong>Demo mode.</strong> No Claude API credentials are set, so a scripted stand-in is answering. It only asks number questions.
+      <strong>Demo mode.</strong> {DEMO_REASON}
     </p>
   );
 
@@ -340,7 +319,7 @@ export function TutorRoom({ view }: { view: LearnView }) {
               onClick={() => {
                 setSessionId(null);
                 setPhase("choose");
-                router.refresh();
+                refreshData(router);
               }}
             >
               Keep learning

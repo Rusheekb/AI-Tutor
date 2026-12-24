@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { send } from "@/lib/client";
+import { refreshData, send } from "@/lib/client";
 import { ChildForm, type ChildFields } from "./ChildForm";
 
 export function SignOutButton() {
@@ -13,7 +13,7 @@ export function SignOutButton() {
       onClick={async () => {
         await send("/api/auth/logout", "POST");
         router.push("/");
-        router.refresh();
+        refreshData(router);
       }}
     >
       Sign out
@@ -31,7 +31,7 @@ export function AcknowledgeFlag({ flagId, childId }: { flagId: string; childId: 
       onClick={async () => {
         setBusy(true);
         await send(`/api/flags/${flagId}`, "POST", { childId });
-        router.refresh();
+        refreshData(router);
       }}
     >
       Got it
@@ -52,10 +52,10 @@ export function ManageChild({ child }: { child: ChildFields & { id: string } }) 
         child={child}
         onSaved={() => {
           setEditing(false);
-          router.refresh();
+          refreshData(router);
         }}
         onCancel={() => setEditing(false)}
-        onLocked={() => router.refresh()}
+        onLocked={() => refreshData(router)}
       />
     );
   }
@@ -83,7 +83,7 @@ export function ManageChild({ child }: { child: ChildFields & { id: string } }) 
                   return;
                 }
                 router.push("/parent");
-                router.refresh();
+                refreshData(router);
               }}
             >
               Yes, remove {child.name}
@@ -125,7 +125,7 @@ export function DeleteAccount() {
       return;
     }
     router.push("/");
-    router.refresh();
+    refreshData(router);
   }
 
   if (!open) {

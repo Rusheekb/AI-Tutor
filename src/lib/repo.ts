@@ -1,6 +1,5 @@
 /** Every query the app runs. Callers never touch SQL. */
 
-import { randomUUID } from "node:crypto";
 import { db } from "./db";
 import type { LearnerState, SkillState } from "./learner/model";
 import type { Outcome } from "./learner/bkt";
@@ -95,6 +94,9 @@ export interface UsageEntry {
 }
 
 type Row = Record<string, unknown>;
+
+/** Works on the server and in the browser alike. */
+const randomUUID = (): string => globalThis.crypto.randomUUID();
 
 // Families
 
